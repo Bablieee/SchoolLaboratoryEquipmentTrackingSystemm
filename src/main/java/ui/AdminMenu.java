@@ -45,15 +45,10 @@ public class AdminMenu {
             String choice = scanner.nextLine();
 
             switch (choice) {
-
                 case "1" -> viewAllUsers();
-
                 case "2" -> viewPendingUsers();
-
                 case "3" -> approveUserAccount(user);
-
                 case "4" -> updateUserAccount(user);
-
                 case "5" -> showAuditLogs();
 
                 case "6" -> {
@@ -76,20 +71,14 @@ public class AdminMenu {
     private void viewAllUsers() {
 
         System.out.println("\n========== ALL SYSTEM USERS ==========");
-
-        List<User> users = userDao.getAllUsers();
-
-        displayUserTable(users);
+        displayUserTable(userDao.getAllUsers());
     }
 
     // Display pending registrations
     private void viewPendingUsers() {
 
         System.out.println("\n========== PENDING REGISTRATIONS ==========");
-
-        List<User> users = userDao.getPendingUsers();
-
-        displayUserTable(users);
+        displayUserTable(userDao.getPendingUsers());
     }
 
     // Approve a user account
@@ -135,11 +124,9 @@ public class AdminMenu {
         );
 
         if (approved) {
-
             System.out.println("\nUser account approved successfully!");
             System.out.println("Username: " + selectedUser.username());
             System.out.println("New Status: APPROVED");
-
         } else {
             System.out.println("\nFailed to approve user account.");
         }
@@ -215,12 +202,10 @@ public class AdminMenu {
         );
 
         if (updated) {
-
             System.out.println("\nUser account updated successfully!");
             System.out.println("Username: " + selectedUser.username());
             System.out.println("New Role: " + newRole);
             System.out.println("New Status: " + newStatus);
-
         } else {
             System.out.println("\nFailed to update user account.");
         }
@@ -245,24 +230,21 @@ public class AdminMenu {
 
             switch (choice) {
 
-                case "1" -> {
-                    displayAuditLogs(activityLogDao.getAllLogs());
-                }
+                case "1" ->
+                        displayAuditLogs(activityLogDao.getAllLogs());
 
                 case "2" -> {
-
                     int userId = readIntInput(
                             "\nEnter User ID (0 to cancel): "
                     );
 
                     if (userId == 0) {
                         System.out.println("Filtering cancelled.");
-                        break;
+                    } else {
+                        displayAuditLogs(
+                                activityLogDao.getLogsByUserId(userId)
+                        );
                     }
-
-                    displayAuditLogs(
-                            activityLogDao.getLogsByUserId(userId)
-                    );
                 }
 
                 case "3" -> {
@@ -302,28 +284,27 @@ public class AdminMenu {
         }
     }
 
-    // Display audit logs in an organized table
+    // Display audit logs using the required column widths
     private void displayAuditLogs(List<ActivityLog> logs) {
 
-        System.out.println("\n==================== ALL SYSTEM LOGS ====================");
+        System.out.println("\n========================= SYSTEM AUDIT LOGS =========================");
 
         if (logs.isEmpty()) {
             System.out.println("\nNo activity records found.");
-            System.out.println("==========================================================");
             return;
         }
 
         System.out.println("\nTotal Records: " + logs.size());
 
         String border =
-                "+------+---------+---------------+----------------------------------------------------+---------------------+";
+                "+-------+----------+--------------------+-------------------------------------+----------------------+";
 
         System.out.println();
         System.out.println(border);
 
         System.out.printf(
-                "| %-4s | %-7s | %-13s | %-50s | %-19s |%n",
-                "ID",
+                "| %-5s | %-8s | %-18s | %-35s | %-20s |%n",
+                "LOG ID",
                 "USER ID",
                 "ACTION TYPE",
                 "DESCRIPTION",
@@ -334,19 +315,25 @@ public class AdminMenu {
 
         for (ActivityLog log : logs) {
 
+            String equipmentDescription = log.description();
+
+            if (log.equipmentId() != null) {
+                equipmentDescription += " [Equipment ID: "
+                        + log.equipmentId() + "]";
+            }
+
             System.out.printf(
-                    "| %-4d | %-7d | %-13s | %-50s | %-19s |%n",
-                    log.logId(),
-                    log.userId(),
-                    fit(log.actionType(), 13),
-                    fit(log.description(), 50),
-                    fit(log.timestamp(), 19)
+                    "| %-5s | %-8s | %-18s | %-35s | %-20s |%n",
+                    fit(String.valueOf(log.logId()), 5),
+                    fit(String.valueOf(log.userId()), 8),
+                    fit(log.actionType(), 18),
+                    fit(equipmentDescription, 35),
+                    fit(log.timestamp(), 20)
             );
         }
 
         System.out.println(border);
-        System.out.println("                 END OF AUDIT LOG RECORDS");
-        System.out.println("==========================================================");
+        System.out.println("                    END OF AUDIT LOG RECORDS");
     }
 
     // Limit text and add ellipsis when it exceeds the column width
@@ -382,7 +369,15 @@ public class AdminMenu {
             }
 
             try {
-                return Integer.parseInt(input);
+                int value = Integer.parseInt(input);
+
+                if (value < 0) {
+                    System.out.println("Please enter a positive number.");
+                    continue;
+                }
+
+                return value;
+
             } catch (NumberFormatException e) {
                 System.out.println(
                         "Invalid input. Please enter numbers only."
@@ -403,30 +398,30 @@ public class AdminMenu {
             System.out.println("Enter 0 to cancel.");
             System.out.print("Enter new role: ");
 
-            String input = scanner.nextLine().trim();
+            String input = scanner.nextLine().trim().toUpperCase();
 
-            if (input.equals("0")) {
-                return null;
-            }
+            switch (input) {
 
-            switch (input.toUpperCase()) {
+                case "0" -> {
+                    return null;
+                }
 
-                case "1":
-                case "ADMINISTRATOR":
+                case "1", "ADMINISTRATOR" -> {
                     return "ADMINISTRATOR";
+                }
 
-                case "2":
-                case "LABORATORY STAFF":
+                case "2", "LABORATORY STAFF" -> {
                     return "LABORATORY STAFF";
+                }
 
-                case "3":
-                case "EQUIPMENT VIEWER":
+                case "3", "EQUIPMENT VIEWER" -> {
                     return "EQUIPMENT VIEWER";
+                }
 
-                default:
-                    System.out.println(
-                            "Invalid role. Please select a valid role."
-                    );
+                default ->
+                        System.out.println(
+                                "Invalid role. Please select a valid role."
+                        );
             }
         }
     }
@@ -442,26 +437,26 @@ public class AdminMenu {
             System.out.println("Enter 0 to cancel.");
             System.out.print("Enter new status: ");
 
-            String input = scanner.nextLine().trim();
+            String input = scanner.nextLine().trim().toUpperCase();
 
-            if (input.equals("0")) {
-                return null;
-            }
+            switch (input) {
 
-            switch (input.toUpperCase()) {
+                case "0" -> {
+                    return null;
+                }
 
-                case "1":
-                case "APPROVED":
+                case "1", "APPROVED" -> {
                     return "APPROVED";
+                }
 
-                case "2":
-                case "PENDING":
+                case "2", "PENDING" -> {
                     return "PENDING";
+                }
 
-                default:
-                    System.out.println(
-                            "Invalid status. Please select a valid status."
-                    );
+                default ->
+                        System.out.println(
+                                "Invalid status. Please select a valid status."
+                        );
             }
         }
     }

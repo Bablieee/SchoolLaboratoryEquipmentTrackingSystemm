@@ -12,8 +12,6 @@ import java.util.List;
 
 public class UserDao {
 
-    private final ActivityLogDao activityLogDao = new ActivityLogDao();
-
     // Register a new user
     public boolean registerUser(String name, String username,
                                 String password, String role) {
@@ -151,23 +149,36 @@ public class UserDao {
                 WHERE id = ? AND status = 'PENDING'
                 """;
 
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
 
-            statement.setInt(1, userId);
+            connection.setAutoCommit(false);
 
-            boolean success = statement.executeUpdate() > 0;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            if (success) {
-                activityLogDao.logAction(
+                statement.setInt(1, userId);
+
+                boolean success = statement.executeUpdate() > 0;
+
+                if (!success) {
+                    connection.rollback();
+                    return false;
+                }
+
+                insertUserActivityLog(
+                        connection,
                         adminId,
                         "USER_APPROVED",
                         "Admin [" + adminId
                                 + "] approved account for User ID " + userId
                 );
-            }
 
-            return success;
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
 
         } catch (SQLException e) {
             System.out.println("Error approving user: " + e.getMessage());
@@ -185,30 +196,66 @@ public class UserDao {
                 WHERE id = ?
                 """;
 
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
 
-            statement.setString(1, newRole.toUpperCase());
-            statement.setString(2, newStatus.toUpperCase());
-            statement.setInt(3, userId);
+            connection.setAutoCommit(false);
 
-            boolean success = statement.executeUpdate() > 0;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            if (success) {
-                activityLogDao.logAction(
+                statement.setString(1, newRole.toUpperCase());
+                statement.setString(2, newStatus.toUpperCase());
+                statement.setInt(3, userId);
+
+                boolean success = statement.executeUpdate() > 0;
+
+                if (!success) {
+                    connection.rollback();
+                    return false;
+                }
+
+                insertUserActivityLog(
+                        connection,
                         adminId,
                         "USER_UPDATED",
                         "Admin [" + adminId + "] updated User ID "
                                 + userId + ". New role: " + newRole
                                 + ", New status: " + newStatus
                 );
-            }
 
-            return success;
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
 
         } catch (SQLException e) {
             System.out.println("Error updating user: " + e.getMessage());
             return false;
+        }
+    }
+
+    // Insert audit log using the same database transaction
+    private void insertUserActivityLog(
+            Connection connection,
+            int adminId,
+            String actionType,
+            String description) throws SQLException {
+
+        String sql = """
+                INSERT INTO activity_logs
+                (user_id, equipment_id, action_type, description)
+                VALUES (?, NULL, ?, ?)
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, adminId);
+            statement.setString(2, actionType);
+            statement.setString(3, description);
+
+            statement.executeUpdate();
         }
     }
 }
