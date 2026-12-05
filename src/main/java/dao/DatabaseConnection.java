@@ -1,3 +1,4 @@
+
 package com.schoollaboratory.dao;
 
 import java.sql.Connection;
@@ -12,7 +13,8 @@ public class DatabaseConnection {
 
     public static Connection getConnection() throws SQLException {
 
-        Connection connection = DriverManager.getConnection(URL);
+        Connection connection =
+                DriverManager.getConnection(URL);
 
         try (Statement statement = connection.createStatement()) {
 

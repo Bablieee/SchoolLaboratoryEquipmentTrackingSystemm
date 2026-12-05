@@ -3,6 +3,7 @@ package com.schoollaboratory.ui;
 
 import com.schoollaboratory.dao.UserDao;
 import com.schoollaboratory.dao.ActivityLogDao;
+import com.schoollaboratory.dao.BorrowingTransactionDao;
 import com.schoollaboratory.model.User;
 import com.schoollaboratory.model.ActivityLog;
 
@@ -37,26 +38,46 @@ public class AdminMenu {
             System.out.println("3. Approve User Account");
             System.out.println("4. Update User");
             System.out.println("5. View System Audit Logs");
-            System.out.println("6. Logout");
-            System.out.println("7. Exit");
+            System.out.println("6. View Analytical Summary Report");
+            System.out.println("7. Logout");
+            System.out.println("8. Exit");
             System.out.println("--------------------------------------------------");
             System.out.print("Enter your choice: ");
 
-            String choice = scanner.nextLine();
+            String choice = scanner.nextLine().trim();
 
             switch (choice) {
+
                 case "1" -> viewAllUsers();
+
                 case "2" -> viewPendingUsers();
+
                 case "3" -> approveUserAccount(user);
+
                 case "4" -> updateUserAccount(user);
+
                 case "5" -> showAuditLogs();
 
                 case "6" -> {
+
+                    // Refresh overdue transactions before generating report.
+                    BorrowingTransactionDao borrowingTransactionDao =
+                            new BorrowingTransactionDao();
+
+                    borrowingTransactionDao.refreshOverdueStatuses(
+                            user.id()
+                    );
+
+                    ReportMenu reportMenu = new ReportMenu(scanner);
+                    reportMenu.showMenu();
+                }
+
+                case "7" -> {
                     System.out.println("\nYou have logged out.");
                     return true;
                 }
 
-                case "7" -> {
+                case "8" -> {
                     System.out.println("\nThank you for using the system!");
                     return false;
                 }
@@ -226,7 +247,7 @@ public class AdminMenu {
             System.out.println("------------------------------------------");
             System.out.print("Enter choice: ");
 
-            String choice = scanner.nextLine();
+            String choice = scanner.nextLine().trim();
 
             switch (choice) {
 
@@ -234,6 +255,7 @@ public class AdminMenu {
                         displayAuditLogs(activityLogDao.getAllLogs());
 
                 case "2" -> {
+
                     int userId = readIntInput(
                             "\nEnter User ID (0 to cancel): "
                     );
@@ -287,7 +309,9 @@ public class AdminMenu {
     // Display audit logs using the required column widths
     private void displayAuditLogs(List<ActivityLog> logs) {
 
-        System.out.println("\n========================= SYSTEM AUDIT LOGS =========================");
+        System.out.println(
+                "\n========================= SYSTEM AUDIT LOGS ========================="
+        );
 
         if (logs.isEmpty()) {
             System.out.println("\nNo activity records found.");
@@ -369,6 +393,7 @@ public class AdminMenu {
             }
 
             try {
+
                 int value = Integer.parseInt(input);
 
                 if (value < 0) {
@@ -379,6 +404,7 @@ public class AdminMenu {
                 return value;
 
             } catch (NumberFormatException e) {
+
                 System.out.println(
                         "Invalid input. Please enter numbers only."
                 );

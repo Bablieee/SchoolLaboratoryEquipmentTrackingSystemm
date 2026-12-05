@@ -11,22 +11,38 @@ public class Main {
 
     public static void main(String[] args) {
 
-        // Initialize database
+
         DatabaseInitializer databaseInitializer =
                 new DatabaseInitializer();
 
-        databaseInitializer.initialize();
+        boolean databaseReady = databaseInitializer.initialize();
 
-        // Create shared instances
+
+        if (!databaseReady) {
+
+            System.out.println(
+                    "Application startup cancelled because database initialization failed."
+            );
+
+            return;
+        }
+
+
         UserDao userDao = new UserDao();
         Scanner scanner = new Scanner(System.in);
 
-        // Start authentication
-        Authentication authentication =
-                new Authentication(userDao, scanner);
+        try {
 
-        authentication.start();
 
-        scanner.close();
+            Authentication authentication =
+                    new Authentication(userDao, scanner);
+
+            authentication.start();
+
+        } finally {
+
+
+            scanner.close();
+        }
     }
 }
